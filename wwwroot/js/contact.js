@@ -1,8 +1,8 @@
 ﻿// contact.js - Popup de Contacto
 $(document).ready(function () {
-    // Cuando se envÃ­a el formulario
+    // Cuando se envía el formulario
     $('form').submit(async function (event) {
-        // Evitar el comportamiento de envÃ­o de formulario predeterminado
+        // Evitar el comportamiento de envío de formulario predeterminado
         event.preventDefault();
   
         // Obtener los valores del formulario
@@ -27,27 +27,14 @@ $(document).ready(function () {
         };
   
         try {
-            //http://localhost:7209/api/Contactos/enviar
-            const response = await fetch('/api/Contactos/enviar', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(data)
-            });
+            await window.ptApi.enviarContacto(data);
   
-            if (!response.ok) {
-                throw new Error('Error al enviar el mensaje.');
-            }
-  
-            const result = await response.json();
-  
-            // Mostrar el modal de confirmaciÃ³n existente
-            var confirmacionMensaje = 'Â¡Hola ' + nombre + '! Tu mensaje "' + mensaje + '" ha sido enviado correctamente a la direcciÃ³n de correo ' + correo + '.';
+            // Mostrar el modal de confirmación existente
+            var confirmacionMensaje = '¡Hola ' + nombre + '! Tu mensaje "' + mensaje + '" ha sido enviado correctamente a la dirección de correo ' + correo + '.';
             $('#mensajeConfirmacion').text(confirmacionMensaje);
             $('#confirmacionModal').modal('show');
   
-            // Agregar evento para redirigir despuÃ©s de cerrar el modal
+            // Agregar evento para redirigir después de cerrar el modal
             $('#confirmacionModal').on('hidden.bs.modal', function () {
                 alert('El usuario ha enviado el mensaje correctamente.');
                 window.location.href = 'index.html';
@@ -55,7 +42,7 @@ $(document).ready(function () {
   
         } catch (error) {
             console.error('Error:', error);
-            alert('Hubo un problema al enviar el mensaje. Por favor, intÃ©ntalo de nuevo.');
+            alert('Hubo un problema al enviar el mensaje. Por favor, inténtalo de nuevo.');
         }
     });
   });
