@@ -1,167 +1,183 @@
-// auth-handler.js
-class AuthHandler {
-    constructor() {
-        const storedApiBaseUrl = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim();
-        this.API_BASE_URL = storedApiBaseUrl || window.location.origin;
-        this.setupEventListeners();
+// auth-handler.js — Sesión y navegación (login / logout / verificación de entrada)
+// Funciona en TODAS las páginas: arma el botón del navbar, el modal de login y
+// las guardas de entrada/salida de forma consistente.
+(function () {
+    'use strict';
+
+    var SESSION_KEY = 'loggedInUser';
+    var TOKEN_KEY = 'authToken';
+
+    function getUser() {
+        try {
+            return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        } catch (e) {
+            return null;
+        }
     }
 
-    setupEventListeners() {
-        const init = () => {
-            this.updateAuthUI();
-            const loginForm = document.getElementById('loginForm');
-            if (loginForm) {
-                loginForm.addEventListener('submit', (e) => this.handleLogin(e));
-            }
-        };
+    function isLoggedIn() {
+        var u = getUser();
+        return !!(u && (u.id || u.Id));
+    }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
+    function clearSession() {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+    }
+
+    // Busca (o crea) el <li> del navbar donde va el control de sesión.
+    function authArea() {
+        var nav = document.querySelector('.navbar-nav');
+        if (!nav) return null;
+
+        var li = document.getElementById('authArea') ||
+                 document.querySelector('.navbar-nav .nav-item.ms-3');
+        if (li) {
+            li.id = 'authArea';
+            return li;
+        }
+
+        li = document.createElement('li');
+        li.id = 'authArea';
+        li.className = 'nav-item ms-3';
+        nav.appendChild(li);
+        return li;
+    }
+
+    // Crea el modal de login en páginas que no lo traen (about, contact, register…).
+    function ensureLoginModal() {
+        if (document.getElementById('loginModal')) return;
+        if (!document.body) return;
+        var html =
+            '<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">' +
+            '  <div class="modal-dialog modal-dialog-centered">' +
+            '    <div class="modal-content" style="background: rgba(44,62,80,0.95); color:#fff; border:none; border-radius:10px;">' +
+            '      <div class="modal-header border-0">' +
+            '        <h5 class="modal-title" id="loginModalLabel">Iniciar Sesión</h5>' +
+            '        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>' +
+            '      </div>' +
+            '      <form id="loginForm">' +
+            '        <div class="modal-body">' +
+            '          <div class="mb-3">' +
+            '            <label for="correo_electronico" class="form-label text-white">Correo Electrónico</label>' +
+            '            <input type="email" class="form-control" id="correo_electronico" required>' +
+            '          </div>' +
+            '          <div class="mb-3">' +
+            '            <label for="contrasena" class="form-label text-white">Contraseña</label>' +
+            '            <input type="password" class="form-control" id="contrasena" required>' +
+            '          </div>' +
+            '          <div class="d-grid">' +
+            '            <button type="submit" class="btn btn-primary">Inicia Sesión</button>' +
+            '          </div>' +
+            '        </div>' +
+            '      </form>' +
+            '      <div class="modal-footer border-0">' +
+            '        <p class="text-white-50 small mb-0">¿No tienes cuenta? <a href="register.html" class="text-white">Regístrate aquí</a></p>' +
+            '      </div>' +
+            '    </div>' +
+            '  </div>' +
+            '</div>';
+        document.body.insertAdjacentHTML('beforeend', html);
+    }
+
+    function showLoginModal() {
+        ensureLoginModal();
+        var el = document.getElementById('loginModal');
+        if (el && window.bootstrap && window.bootstrap.Modal) {
+            var m = window.bootstrap.Modal.getInstance(el);
+            if (!m) m = new window.bootstrap.Modal(el);
+            m.show();
+        }
+    }
+
+    function hideLoginModal() {
+        var el = document.getElementById('loginModal');
+        if (el && window.bootstrap && window.bootstrap.Modal) {
+            var m = window.bootstrap.Modal.getInstance(el);
+            if (m) m.hide();
+        }
+    }
+
+    function logout() {
+        clearSession();
+        window.location.href = 'index.html';
+    }
+
+    function renderNav() {
+        var area = authArea();
+        if (!area) return;
+
+        var user = getUser();
+        var greeting = document.getElementById('userGreeting');
+        var onServices = /services\.html/i.test(window.location.pathname);
+
+        if (isLoggedIn()) {
+            if (greeting) greeting.textContent = '¡Hola de nuevo ' + (user.nombre || user.Nombre || '') + '!';
+
+            var irServicios = onServices
+                ? ''
+                : '<a class="btn btn-outline-light rounded-pill px-4 me-2" href="services.html">Ir a Servicios</a>';
+
+            area.innerHTML = irServicios +
+                '<button type="button" class="btn btn-outline-danger rounded-pill px-4" id="btnLogout">Cerrar Sesión</button>';
+
+            var out = document.getElementById('btnLogout');
+            if (out) out.addEventListener('click', logout);
         } else {
-            init();
+            if (greeting) greeting.textContent = '';
+
+            area.innerHTML =
+                '<button type="button" class="btn btn-outline-light rounded-pill px-4" id="btnLogin">Acceder</button>';
+
+            var into = document.getElementById('btnLogin');
+            if (into) into.addEventListener('click', showLoginModal);
         }
     }
 
-    updateAuthUI() {
-        const loggedInUserStr = localStorage.getItem('loggedInUser');
-        const authButtonContainer = document.querySelector('.navbar-nav .nav-item.ms-3');
-        const loginModalElement = document.getElementById('loginModal');
-        
-        let user = null;
-        if (loggedInUserStr) {
-            try {
-                user = JSON.parse(loggedInUserStr);
-            } catch(e) {}
-        }
-
-        const userGreetingElement = document.getElementById("userGreeting");
-        if (userGreetingElement) {
-            if (user && (user.nombre || user.Nombre)) {
-                userGreetingElement.textContent = `¡Hola de nuevo ${user.nombre || user.Nombre}!`;
-            } else {
-                userGreetingElement.textContent = "¡Bienvenido!";
-            }
-        }
-        
-        if (authButtonContainer) {
-            if (user) {
-                // Usuario logueado
-                authButtonContainer.innerHTML = '<button class="btn btn-outline-danger rounded-pill px-4" id="btnLogout">Cerrar Sesión</button>';
-                
-                document.getElementById('btnLogout').addEventListener('click', () => {
-                    localStorage.removeItem('loggedInUser');
-                    localStorage.removeItem('authToken');
-                    this.updateAuthUI(); // Actualizar interfaz inmediatamente
-                    if (window.location.pathname.includes('services.html') || window.location.pathname.includes('admin.html')) {
-                        window.location.href = 'index.html';
-                    }
-                });
-                
-                // Cerrar el modal si está abierto
-                if (loginModalElement && typeof bootstrap !== 'undefined') {
-                    try {
-                        const loginModal = bootstrap.Modal.getInstance(loginModalElement);
-                        if (loginModal) {
-                            loginModal.hide();
-                        }
-                    } catch(e) { console.error('Error cerrando modal', e); }
-                }
-            } else {
-                // Usuario no logueado
-                authButtonContainer.innerHTML = '<button class="btn btn-outline-light rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#loginModal">Acceder</button>';
-            }
-        }
-    }
-
-    async handleLogin(event) {
+    async function handleLogin(event) {
         event.preventDefault();
 
-        const email = document.getElementById('correo_electronico').value;
-        const password = document.getElementById('contrasena').value;
-
-        const endpoint = `${this.API_BASE_URL}/api/Usuarios/login`;
-
-        const data = {
-            CorreoElectronico: email,
-            Contrasena: password
-        };
+        var emailEl = document.getElementById('correo_electronico');
+        var passEl = document.getElementById('contrasena');
+        var email = emailEl ? emailEl.value : '';
+        var password = passEl ? passEl.value : '';
 
         try {
-            console.log('Enviando solicitud a:', endpoint);
-            console.log('Datos enviados:', data);
-            console.log('Intentando login con:', { CorreoElectronico: email });
-
-            const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(data)
-            });
-
-            console.log('Respuesta del servidor:', response.status);
-
-            const responseData = await this.readResponsePayload(response);
-
-            if (!response.ok) {
-                const errorMessage = this.getErrorMessage(response.status, responseData);
-                throw new Error(errorMessage);
+            var response = await window.ptApi.login(email, password);
+            var user = response && response.usuario;
+            if (user) {
+                localStorage.setItem(SESSION_KEY, JSON.stringify(user));
             }
 
-            console.log('Login exitoso:', responseData);
+            hideLoginModal();
 
-            if (responseData.token) {
-                localStorage.setItem('authToken', responseData.token);
-            }
-
-            const loggedInUser = responseData.usuario || responseData.Usuario;
-            if (loggedInUser) {
-                localStorage.setItem('loggedInUser', JSON.stringify(loggedInUser));
-            }
-
-            // Actualizar UI
-            this.updateAuthUI();
-
-            alert('Inicio de sesión exitoso.');
+            // Verificación de entrada: al iniciar sesión se entra a la app.
             window.location.href = 'services.html';
-
         } catch (error) {
             console.error('Error detallado:', error);
             alert('Error en el inicio de sesión: ' + error.message);
         }
     }
 
-    async readResponsePayload(response) {
-        const contentType = response.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-            return response.json();
+    function init() {
+        // Verificación de entrada: páginas internas exigen sesión.
+        var needsAuth = document.body && document.body.getAttribute('data-requires-auth') === 'true';
+        if (needsAuth && !isLoggedIn()) {
+            window.location.replace('index.html');
+            return;
         }
 
-        const rawText = await response.text();
-        return { rawText };
+        renderNav();
+
+        // Delegado: sirve para el modal existente y para el creado dinámicamente.
+        document.addEventListener('submit', function (e) {
+            if (e.target && e.target.id === 'loginForm') handleLogin(e);
+        });
     }
 
-    getErrorMessage(status, payload) {
-        if (payload?.message) {
-            return payload.message;
-        }
-
-        if (payload?.Message) {
-            return payload.Message;
-        }
-
-        if (status === 404) {
-            return 'No se encontró el endpoint de login. Verifica la URL del API o configura PAYTOLL_API_BASE_URL en localStorage.';
-        }
-
-        if (payload?.rawText && payload.rawText.includes('<!DOCTYPE')) {
-            return 'El servidor respondió HTML en lugar de JSON. El frontend está apuntando a un host sin backend API.';
-        }
-
-        return 'No fue posible iniciar sesión.';
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
     }
-}
-
-new AuthHandler();
-
+})();

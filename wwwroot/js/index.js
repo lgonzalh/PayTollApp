@@ -10,43 +10,24 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Verificar que los elementos existen
     if (loginForm && passwordInput && correoInput) {
-        // Manejo del formulario de inicio de sesiÃ³n
+        // Manejo del formulario de inicio de sesión
         loginForm.addEventListener('submit', function(e) {
             e.preventDefault();
 
             const correoElectronico = correoInput.value;
             const contrasena = passwordInput.value;
 
-            // Ruta correcta del endpoint
-            const API_BASE_URL = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim() || window.location.origin;
-            const endpoint = `${API_BASE_URL}/api/Usuarios/login`;
-
             const data = {
                 CorreoElectronico: correoElectronico,
                 Contrasena: contrasena
             };
 
-            // Agregar logs para depuraciÃ³n
             console.log('Datos enviados al backend:', data);
 
-            fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(data),
-            })
-            .then(response => {
-                if (!response.ok) {
-                    return response.text().then((errorMessage) => {
-                        throw new Error(errorMessage || 'Credenciales incorrectas');
-                    });
-                }
-                return response.json();
-            })
+            window.ptApi.login(correoElectronico, contrasena)
             .then(result => {
                 console.log('Inicio de sesión exitoso:', result);
-                const loggedInUser = result.usuario || result.Usuario;
+                const loggedInUser = result && result.usuario;
                 if (loggedInUser) {
                     localStorage.setItem('loggedInUser', JSON.stringify(loggedInUser));
                 }
@@ -55,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Correo o contraseña incorrectos.');
+                alert('Error en el inicio de sesión: ' + error.message);
             });
         });
     } else {
