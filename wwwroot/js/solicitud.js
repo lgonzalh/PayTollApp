@@ -33,33 +33,20 @@ export default function solicitudModule() {
 
     if (submitSolicitud && solicitudForm) {
         submitSolicitud.addEventListener('click', async () => {
-            const API_BASE_URL = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim() || window.location.origin;
             const cedula = document.getElementById('cedula').value;
             const tipoSolicitud = document.getElementById('tipoSolicitud').value;
             const descripcionSolicitud = document.getElementById('descripcionSolicitud').value;
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/Solicitudes/crear`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        cedula,
-                        tipoSolicitud,
-                        descripcion: descripcionSolicitud
-                    })
+                await window.ptApi.crearSolicitud({
+                    cedula: cedula,
+                    tipoSolicitud: tipoSolicitud,
+                    descripcion: descripcionSolicitud
                 });
-
-                if (response.ok) {
-                    alert('Solicitud enviada exitosamente.');
-                    // Cerrar el modal si es necesario
-                } else {
-                    alert('Error al enviar la solicitud.');
-                }
+                alert('Solicitud enviada exitosamente.');
             } catch (error) {
                 console.error('Error:', error);
-                alert('Error al procesar la solicitud.');
+                alert('Error al procesar la solicitud: ' + error.message);
             }
         });
     } else {
