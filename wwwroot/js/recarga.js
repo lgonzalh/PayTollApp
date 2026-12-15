@@ -28,35 +28,17 @@ export default function recargaModule() {
 
     if (submitRecarga && recargaForm) {
         submitRecarga.addEventListener('click', async () => {
-            const API_BASE_URL = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim() || window.location.origin;
             const cedula = document.getElementById('cedulaRecarga').value;
             const monto = document.getElementById('montoRecarga').value;
             const metodoPagoInput = document.getElementById('metodoPagoRecarga').value;
             const metodoPago = metodoPagoInput ? metodoPagoInput.toUpperCase() : '';
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/Recargas/recargar`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        cedula: cedula,
-                        monto: parseFloat(monto),
-                        metodoPago: metodoPago
-                    })
-                });
-
-                if (response.ok) {
-                    alert('Recarga exitosa.');
-                    // Cerrar el modal si es necesario
-                } else {
-                    const errorMsg = await response.text();
-                    alert(`Error en la recarga: ${errorMsg}`);
-                }
+                await window.ptApi.recargar({ cedula: cedula, monto: parseFloat(monto), metodoPago: metodoPago });
+                alert('Recarga exitosa.');
             } catch (error) {
                 console.error('Error:', error);
-                alert('Error al procesar la recarga.');
+                alert(`Error en la recarga: ${error.message}`);
             }
         });
     } else {
