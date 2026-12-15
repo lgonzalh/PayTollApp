@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // ValidaciÃ³n de Fecha de Nacimiento
+    // Validación de Fecha de Nacimiento
     const fechaNacimientoInput = document.getElementById('fecha_nacimiento');
     const edadError = document.getElementById('edadError');
     const today = new Date();
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     age--;
                 }
                 if (age < 18 || age > 80) {
-                    edadError.textContent = `Debes tener entre 18 y 80 aÃ±os. Tu edad es ${age} aÃ±os.`;
+                    edadError.textContent = `Debes tener entre 18 y 80 años. Tu edad es ${age} años.`;
                     edadError.style.display = 'block';
                 } else {
                     edadError.textContent = '';
@@ -79,21 +79,21 @@ document.addEventListener('DOMContentLoaded', function () {
             const contrasena = document.getElementById('contrasena').value.trim();
             const fechaCreacion = new Date().toISOString();
 
-            // Validaciones bÃ¡sicas
+            // Validaciones básicas
             if (!cedula) {
-                cedulaError.textContent = 'La cÃ©dula es requerida.';
+                cedulaError.textContent = 'La cédula es requerida.';
                 cedulaError.style.display = 'block';
                 return;
             }
 
             if (!correoElectronico) {
-                correoError.textContent = 'El correo electrÃ³nico es requerido.';
+                correoError.textContent = 'El correo electrónico es requerido.';
                 correoError.style.display = 'block';
                 return;
             }
 
             if (passwordInput1.value !== passwordInput2.value) {
-                passwordError.textContent = 'Las contraseÃ±as no coinciden.';
+                passwordError.textContent = 'Las contraseñas no coinciden.';
                 passwordError.style.display = 'block';
                 return;
             }
@@ -108,30 +108,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             console.log('Datos enviados al backend:', data);
 
-            const API_BASE_URL = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim() || window.location.origin;
-
-            fetch(`${API_BASE_URL}/api/Usuarios/register`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(data),
-            })
-            .then(response => {
-                console.log('Estado de respuesta:', response.status);
-                if (response.status === 400) {
-                    return response.json().then((error) => {
-                        throw new Error(error.message || error.Message || 'Error al registrar el usuario.');
-                    });
-                }
-                if (!response.ok) {
-                    return response.text().then((error) => {
-                        throw new Error(error || 'Error al registrar el usuario.');
-                    });
-                }
-                return response.json();
-            })
-            .then(result => {
+            window.ptApi.registrarUsuario(data)
+            .then(() => {
                 registerMessage.innerHTML = '<div class="alert alert-success" role="alert">El usuario se ha registrado correctamente.</div>';
                 registerForm.reset();
             })
