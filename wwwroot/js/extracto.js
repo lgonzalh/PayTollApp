@@ -14,21 +14,12 @@ export default function extractoModule() {
     `;
 
     document.getElementById('extractoModalSubmit').addEventListener('click', async () => {
-        const API_BASE_URL = (localStorage.getItem('PAYTOLL_API_BASE_URL') || '').trim() || window.location.origin;
         const cedula = document.getElementById('cedulaExtracto').value;
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/Extracto/${cedula}`, { method: 'GET' });
-            if (!response.ok) {
-                if (response.status === 404) {
-                    throw new Error('Cédula no disponible o no hay extractos registrados.');
-                }
-                throw new Error('Error al obtener el extracto.');
-            }
-
-            const result = await response.json();
+            const result = await window.ptApi.extracto(cedula);
             alert('Extracto obtenido correctamente.');
-            renderExtractoGrid(result.movimientos);
+            renderExtractoGrid(result.movimientos || []);
             renderSaldoGrid(result);
         } catch (error) {
             console.error('Error:', error);
